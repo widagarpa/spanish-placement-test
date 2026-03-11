@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0a0a0f;
+  --color-card-start: #1a1a2e;
+  --color-card-end: #16213e;
+  --color-survival: #4ade80;
+  --color-social: #facc15;
+  --color-pro: #60a5fa;
+  --color-accent: #a78bfa;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-mono: "Courier New", Courier, monospace;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #0a0a0f;
+  font-family: Georgia, "Times New Roman", serif;
+  color: #e2e8f0;
+  min-height: 100vh;
+}
+
+* {
+  box-sizing: border-box;
+}
