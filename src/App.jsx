@@ -86,7 +86,7 @@ function QuestionScreen({ question, index, total, onAnswer }) {
   };
 
   const handleNext = () => {
-    onAnswer(selected === question.correct);
+    onAnswer(selected === question.correct, question.level);
     setSelected(null);
     setShowResult(false);
   };
@@ -235,13 +235,10 @@ function QuestionScreen({ question, index, total, onAnswer }) {
 function ScoreChart({ answers }) {
   const levels = ["Survival", "Social", "Pro"];
   const scores = levels.map((level) => {
-    const levelQs = questions.filter((q) => q.level === level);
-    const startIdx = questions.indexOf(levelQs[0]);
-    let correct = 0;
-    levelQs.forEach((_, i) => {
-      if (answers[startIdx + i]) correct++;
-    });
-    return { level, correct, total: levelQs.length };
+    const levelAnswers = answers.filter((a) => a.level === level);
+    const correct = levelAnswers.filter((a) => a.isCorrect).length;
+    const total = questions.filter((q) => q.level === level).length;
+    return { level, correct, total };
   });
 
   return (
@@ -273,7 +270,7 @@ function ScoreChart({ answers }) {
 
 // ─── Results Screen ───
 function ResultsScreen({ answers, onRetake }) {
-  const score = answers.filter(Boolean).length;
+  const score = answers.filter((a) => a.isCorrect).length;
   const result = getResult(score);
 
   return (
@@ -369,22 +366,53 @@ function ResultsScreen({ answers, onRetake }) {
   );
 }
 
+// ─── Shuffle utility ───
+function shuffle(array) {
+  const arr = [...array];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// Shuffle questions and randomize option order for each question
+function prepareQuiz() {
+  const shuffledQuestions = shuffle(questions);
+  return shuffledQuestions.map((q) => {
+    // Create indexed options so we can track the correct one
+    const indexedOptions = q.options.map((opt, i) => ({
+      text: opt,
+      wasCorrect: i === q.correct,
+    }));
+    const shuffledOptions = shuffle(indexedOptions);
+    const newCorrect = shuffledOptions.findIndex((o) => o.wasCorrect);
+    return {
+      ...q,
+      options: shuffledOptions.map((o) => o.text),
+      correct: newCorrect,
+    };
+  });
+}
+
 // ─── Main App ───
 export default function App() {
   const [screen, setScreen] = useState("intro"); // intro | quiz | results
   const [currentQ, setCurrentQ] = useState(0);
   const [answers, setAnswers] = useState([]);
+  const [quizQuestions, setQuizQuestions] = useState([]);
 
   const startQuiz = () => {
+    setQuizQuestions(prepareQuiz());
     setScreen("quiz");
     setCurrentQ(0);
     setAnswers([]);
   };
 
-  const handleAnswer = (isCorrect) => {
-    const newAnswers = [...answers, isCorrect];
+  const handleAnswer = (isCorrect, questionLevel) => {
+    const newAnswers = [...answers, { isCorrect, level: questionLevel }];
     setAnswers(newAnswers);
-    if (currentQ < questions.length - 1) {
+    if (currentQ < quizQuestions.length - 1) {
       setCurrentQ(currentQ + 1);
     } else {
       setScreen("results");
@@ -398,9 +426,9 @@ export default function App() {
   if (screen === "quiz") {
     return (
       <QuestionScreen
-        question={questions[currentQ]}
+        question={quizQuestions[currentQ]}
         index={currentQ}
-        total={questions.length}
+        total={quizQuestions.length}
         onAnswer={handleAnswer}
       />
     );
